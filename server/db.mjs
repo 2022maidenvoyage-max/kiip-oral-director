@@ -11,9 +11,11 @@ import { getStore } from '@netlify/blobs';
 //  txh/{videoId}/{version}                       (대본 편집 이력)
 //  settings/google, settings/gtoken
 
-let _store;
+// 주의: 스토어를 모듈 전역에 캐시하면 안 됨.
+// Netlify는 함수 인스턴스를 재사용하는데, Blobs 접근 토큰은 요청마다 새로 발급되고 만료되므로
+// 캐시된 스토어는 "Failed to decode token: Token expired" 오류를 냄 → 매번 현재 요청 컨텍스트로 생성.
 // globalThis.__kiipTestStore: 로컬 테스트용 메모리 스토어 주입
-const store = () => (_store ||= globalThis.__kiipTestStore || getStore({ name: 'kiip-oral', consistency: 'strong' }));
+const store = () => globalThis.__kiipTestStore || getStore({ name: 'kiip-oral', consistency: 'strong' });
 
 export async function get(key) {
   return store().get(key, { type: 'json' });
