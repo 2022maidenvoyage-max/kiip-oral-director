@@ -676,6 +676,7 @@ export async function settingsView({ main, setTitle, query }) {
           <input type="text" name="folder" class="grow" placeholder="구글드라이브 폴더 URL 또는 ID" ${g.connected ? '' : 'disabled'} />
           <button class="btn primary" ${g.connected ? '' : 'disabled'}>지정</button>
         </form>
+        ${g.connected ? h`<div class="hint">연결된 계정 <b>${g.email}</b>의 드라이브 폴더(또는 이 계정에 편집자로 공유된 폴더)여야 합니다.</div>` : ''}
         <div class="hint">폴더 구조: 지정 폴더 / [시험일자 회차명] / [고사실] / 영상파일 — 하위 폴더는 자동 생성됩니다.</div>
       </div>
 

@@ -41,6 +41,12 @@ async function tokenRequest(params) {
 
 export async function connectWithCode(code, redirectUri) {
   const j = await tokenRequest({ code, redirect_uri: redirectUri, grant_type: 'authorization_code' });
+  if (!String(j.scope || '').split(' ').includes('https://www.googleapis.com/auth/drive')) {
+    throw new HttpError(
+      400,
+      '구글 드라이브 권한이 허용되지 않았습니다. 다시 연결하면서 "Google Drive의 모든 파일 보기, 수정, 생성, 삭제" 항목의 체크박스를 반드시 선택하세요.',
+    );
+  }
   if (!j.refresh_token) {
     throw new HttpError(
       400,
@@ -105,11 +111,26 @@ async function drive(path, { method = 'GET', body, headers = {}, base = API } = 
 async function driveJson(path, opts) {
   const r = await drive(path, opts);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const msg = j.error?.message || r.statusText;
-    throw new HttpError(r.status === 404 ? 404 : 502, `구글 드라이브 오류: ${msg}`);
-  }
+  if (!r.ok) throw driveError(r.status, j);
   return j;
+}
+
+/** 구글 드라이브 오류를 원인별 안내 메시지로 변환 */
+function driveError(status, j) {
+  const raw = j.error?.message || `HTTP ${status}`;
+  const reasons = (j.error?.errors || []).map((e) => e.reason).concat(j.error?.details?.map((d) => d.reason) || []);
+  const has = (...k) => reasons.some((r) => k.includes(r)) || k.some((x) => raw.includes(x));
+  if (has('accessNotConfigured', 'SERVICE_DISABLED', 'has not been used', 'is disabled')) {
+    return new HttpError(502, 'Google Cloud 프로젝트에서 "Google Drive API"가 사용 설정되지 않았습니다. Google Cloud 콘솔 → API 및 서비스 → 라이브러리 → Google Drive API → [사용]을 누른 뒤 몇 분 후 다시 시도하세요.');
+  }
+  if (has('insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'insufficient authentication scopes')) {
+    return new HttpError(403, '구글 드라이브 권한이 부족합니다. [다른 계정으로 재연결]을 눌러 다시 연결하면서 "Google Drive의 모든 파일" 권한 체크박스를 선택하세요.');
+  }
+  if (status === 404 || has('notFound')) {
+    return new HttpError(404, '폴더를 찾을 수 없습니다. 연결된 구글 계정이 접근할 수 없는 폴더입니다. 연결된 계정의 드라이브에 있는 폴더이거나, 그 계정에 "편집자"로 공유된 폴더인지 확인하세요.');
+  }
+  if (status === 401) return new HttpError(503, '구글 인증이 만료되었습니다. 설정에서 구글 계정을 다시 연결하세요.');
+  return new HttpError(502, `구글 드라이브 오류: ${raw}`);
 }
 
 export function parseFolderId(input) {

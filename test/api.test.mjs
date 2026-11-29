@@ -29,7 +29,7 @@ globalThis.fetch = async (input, init = {}) => {
   calls.push(`${method} ${url.host}${url.pathname}`);
   const J = (b, s = 200, h = {}) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json', ...h } });
 
-  if (url.host === 'oauth2.googleapis.com') return J({ access_token: 'gtoken', expires_in: 3600 });
+  if (url.host === 'oauth2.googleapis.com') return J({ access_token: 'gtoken', expires_in: 3600, scope: 'https://www.googleapis.com/auth/drive' });
   if (url.host === 'www.googleapis.com') {
     const p = url.pathname;
     if (p === '/drive/v3/files' && method === 'GET') {
