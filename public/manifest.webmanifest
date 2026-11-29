@@ -1,0 +1,9 @@
+{
+  "name": "KIIP 구술평가 영상 제출",
+  "short_name": "KIIP 구술평가",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#1d3557",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
