@@ -222,4 +222,16 @@ async function accountView({ main, user, setTitle }) {
   };
 }
 
+// Netlify 무료 요금제는 우측 하단에 숨길 수 없는 배지(iframe#nl-badge-frame)를 띄움 →
+// 배지가 있으면 하단 탭·모달 버튼·저장 바를 배지 높이만큼 위로 올려 가리지 않게 함
+function watchNetlifyBadge() {
+  const apply = () => {
+    const on = !!document.getElementById('nl-badge-frame');
+    document.documentElement.style.setProperty('--nf-badge', on ? '60px' : '0px');
+  };
+  apply();
+  new MutationObserver(apply).observe(document.body, { childList: true });
+}
+
+watchNetlifyBadge();
 boot();
