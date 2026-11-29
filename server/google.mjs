@@ -177,6 +177,17 @@ export async function renameFile(id, name) {
   return driveJson(`/files/${encodeURIComponent(id)}?supportsAllDrives=true&fields=id,name`, { method: 'PATCH', body: { name } });
 }
 
+/** 파일을 휴지통으로 이동 (30일간 드라이브에서 복구 가능). 이미 없으면 false */
+export async function trashFile(id) {
+  try {
+    await driveJson(`/files/${encodeURIComponent(id)}?supportsAllDrives=true&fields=id`, { method: 'PATCH', body: { trashed: true } });
+    return true;
+  } catch (e) {
+    if (e.status === 404) return false;
+    throw e;
+  }
+}
+
 export function safeName(s) {
   return String(s).replace(/[\\/:*?"<>|\n\r\t]/g, '_').trim() || '_';
 }

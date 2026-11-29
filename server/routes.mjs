@@ -356,6 +356,32 @@ add('POST', '/api/exams/:id/videos/:vid/transcribe', ['master', 'grader'], async
   return json({ video });
 });
 
+add('DELETE', '/api/exams/:id/videos/:vid', MASTER, async ({ user, params }) => {
+  const { exam, video } = await loadVideo(user, params.id, params.vid);
+  // 1) 드라이브 원본 → 휴지통 (실패하면 앱 데이터도 지우지 않음)
+  const trashed = await google.trashFile(video.driveFileId);
+  // 2) 삭제 기록 (감사용)
+  const room = exam.rooms.find((r) => r.id === video.roomId);
+  const group = room?.groups.find((g) => g.id === video.groupId);
+  const tr = await db.get(`tx/${video.id}`);
+  await db.set(`deleted/${exam.id}/${video.id}`, {
+    video,
+    examName: exam.name,
+    roomName: room?.name,
+    groupName: group?.name,
+    transcriptVersion: tr?.version || 0,
+    driveTrashed: trashed,
+    deletedAt: nowIso(),
+    deletedBy: user.id,
+  });
+  // 3) 앱 데이터 삭제: 대본·이력·전사 작업 인덱스·영상
+  for (const k of await db.keys(`txh/${video.id}/`)) await db.del(k);
+  await db.del(`tx/${video.id}`);
+  if (video.transcript?.jobId) await db.del(`job/${video.transcript.jobId}`);
+  await db.del(tx.videoKey(video));
+  return json({ ok: true, driveTrashed: trashed });
+});
+
 /* ───────────────────────── 대본 ───────────────────────── */
 
 const TX_ROLES = ['master', 'grader'];

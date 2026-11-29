@@ -1,5 +1,5 @@
-import { get, post, put } from './api.js';
-import { setLeaveGuard } from './app.js';
+import { get, post, put, del } from './api.js';
+import { setLeaveGuard, navigate } from './app.js';
 import {
   $, $$, h, render, toast, modal, confirmDialog, loading, errorBox,
   fmtBytes, fmtClock, fmtDate, fmtDateTime, txBadge, micBadge, speakerStyle, downloadText,
@@ -41,6 +41,7 @@ export async function videoView({ main, params, user, setTitle, wide }) {
             <dt>자동전사</dt><dd data-status>${txBadge(video.transcript?.status)}</dd>
           </dl>
           ${canDownload ? h`<button class="btn block" style="margin-top:14px" data-dl-video>⬇ 영상 다운로드</button>` : ''}
+          ${user.role === 'master' ? h`<button class="btn danger block" style="margin-top:8px" data-del-video>🗑 영상 삭제</button>` : ''}
           ${!canTx ? h`<div class="hint" style="margin-top:10px">감독관은 영상 조회만 가능합니다 (삭제·수정 불가).</div>` : ''}
         </div>
       </div>
@@ -125,6 +126,24 @@ export async function videoView({ main, params, user, setTitle, wide }) {
       document.body.appendChild(a);
       a.click();
       a.remove();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  });
+
+  $('[data-del-video]', main)?.addEventListener('click', async () => {
+    const ok = await confirmDialog(
+      `${room?.name || ''} ${group?.name || ''} 영상을 삭제할까요?\n\n` +
+        `• 구글드라이브 원본은 휴지통으로 이동합니다 (30일 안에 드라이브에서 복구 가능)\n` +
+        `• 자동전사 대본과 편집 이력은 앱에서 영구 삭제됩니다\n\n파일: ${video.driveName}`,
+      { ok: '삭제', cls: 'danger', title: '영상 삭제' },
+    );
+    if (!ok) return;
+    try {
+      const r = await del(`/exams/${examId}/videos/${vid}`);
+      setLeaveGuard(null);
+      toast(r.driveTrashed ? '삭제했습니다. 드라이브 원본은 휴지통으로 이동했습니다.' : '삭제했습니다. (드라이브 원본은 이미 없었습니다)', 'ok');
+      navigate(`/exams/${examId}`);
     } catch (e) {
       toast(e.message, 'err');
     }

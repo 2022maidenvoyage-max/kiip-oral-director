@@ -251,7 +251,7 @@ test('전체 흐름: 계정 → 회차 → 업로드 → 자동전사 → 편집
   // 비밀번호 초기화
   const reset = (await call('PUT', `/api/users/${sub.id}`, { cookie: M, body: { resetPassword: true } })).data;
   assert.equal((await call('GET', '/api/auth/me', { cookie: SUB })).status, 401);
-  await login('subsup', reset.password);
+  const SUB2 = await login('subsup', reset.password);
 
   // 마스터 재전사 → v3 (retranscribe) — 이력 보존
   const rr = await call('POST', `/api/exams/${exam.id}/videos/${video.id}/transcribe`, { cookie: G1, body: { force: true } });
@@ -264,6 +264,21 @@ test('전체 흐름: 계정 → 회차 → 업로드 → 자동전사 → 편집
   const t3 = (await call('GET', `/api/exams/${exam.id}/videos/${video.id}/transcript`, { cookie: G1 })).data.transcript;
   assert.equal(t3.version, 3);
   assert.equal(t3.source, 'retranscribe');
+
+  // 영상 삭제: 마스터만 가능
+  const vurl = `/api/exams/${exam.id}/videos/${video.id}`;
+  assert.equal((await call('DELETE', vurl, { cookie: G1 })).status, 403);
+  assert.equal((await call('DELETE', vurl, { cookie: SUB2 })).status, 403);
+  const delRes = await call('DELETE', vurl, { cookie: M });
+  assert.equal(delRes.status, 200, JSON.stringify(delRes.data));
+  assert.equal(delRes.data.driveTrashed, true);
+  assert.ok(calls.includes(`PATCH www.googleapis.com/drive/v3/files/${fileId}`));
+  assert.equal((await call('GET', vurl, { cookie: M })).status, 404);
+  assert.equal((await call('GET', `/api/exams/${exam.id}/videos`, { cookie: G1 })).data.videos.length, 0);
+  assert.equal([...mem.keys()].filter((k) => k.startsWith(`tx/${video.id}`) || k.startsWith(`txh/${video.id}/`)).length, 0);
+  assert.equal(JSON.parse(mem.get(`deleted/${exam.id}/${video.id}`)).transcriptVersion, 3);
+  // 영상이 없어졌으므로 해당 조/고사실 수정·회차 삭제 가능
+  assert.equal((await call('PUT', `/api/exams/${exam.id}`, { cookie: M, body: noRoom })).status, 200);
 });
 
 test('엣지 함수: 토큰 검증 후 Range 프록시', async () => {
