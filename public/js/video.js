@@ -68,10 +68,47 @@ export async function videoView({ main, params, user, setTitle, wide }) {
     }
   }
   let retried = 0;
+  const errBox = document.createElement('div');
+  $('.player-wrap', main).appendChild(errBox);
   player.addEventListener('error', () => {
-    if (retried++ < 3) loadMedia(true); // 링크 만료 등 → 새 링크로 이어 재생
+    if (retried++ < 2) return loadMedia(true); // 링크 만료 등 → 새 링크로 이어 재생
+    const code = player.error?.code;
+    const why =
+      code === 4
+        ? '이 브라우저가 지원하지 않는 영상 형식(코덱)입니다. iPhone의 HEVC(고효율) 영상은 일부 PC·Android 브라우저에서 재생되지 않을 수 있습니다.'
+        : code === 2
+          ? '네트워크 오류로 영상을 불러오지 못했습니다.'
+          : '영상을 재생할 수 없습니다.';
+    render(
+      errBox,
+      h`<div class="alert err" style="margin:8px 0 0">${why} (오류 코드 ${code ?? '-'})
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm" data-replay>다시 시도</button>
+          ${canDownload ? h`<span class="small">또는 아래 [영상 다운로드] 후 기기의 동영상 앱으로 재생하세요.</span>` : ''}
+        </div></div>`,
+    );
+    // 진단: 서버가 구간(Range) 요청에 어떻게 응답하는지 표시
+    const diag = document.createElement('div');
+    diag.className = 'xs muted';
+    diag.style.marginTop = '6px';
+    $('.alert', errBox).appendChild(diag);
+    diag.textContent = '진단 중…';
+    fetch(player.currentSrc || player.src, { headers: { range: 'bytes=0-1' } })
+      .then(async (r) => {
+        const body = r.status >= 400 ? ` · ${(await r.text()).slice(0, 80)}` : (r.body?.cancel(), '');
+        diag.textContent = `진단: 응답 ${r.status} · ${r.headers.get('content-type') || '-'} · range ${r.headers.get('content-range') || '없음'} · ${navigator.userAgent.match(/(iPhone|iPad|Android|Mac OS X|Windows)[^;)]*/)?.[0] || ''}${body}`;
+      })
+      .catch((e) => (diag.textContent = `진단: 요청 실패 (${e.message})`));
+    $('[data-replay]', errBox).onclick = () => {
+      retried = 0;
+      errBox.innerHTML = '';
+      loadMedia(true);
+    };
   });
-  player.addEventListener('playing', () => (retried = 0));
+  player.addEventListener('playing', () => {
+    retried = 0;
+    errBox.innerHTML = '';
+  });
   // 링크 만료 전에 미리 갱신
   const refresher = setInterval(() => {
     if (mediaExp && mediaExp - Date.now() < 3 * 60e3) loadMedia(true);

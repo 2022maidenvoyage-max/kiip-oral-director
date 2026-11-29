@@ -35,7 +35,10 @@ export default async (req) => {
     const v = upstream.headers.get(k);
     if (v) out.set(k, v);
   }
-  if (p.m) out.set('content-type', p.m);
+  // iPhone .mov(video/quicktime) 등은 Chrome이 MIME 때문에 재생을 거부하므로
+  // 재생(inline) 시에는 호환 컨테이너인 video/mp4로 제공 (다운로드는 원본 MIME 유지)
+  const mime = !p.d && /^video\/(quicktime|x-m4v|3gpp)$/i.test(p.m || '') ? 'video/mp4' : p.m;
+  if (mime) out.set('content-type', mime);
   out.set('accept-ranges', 'bytes');
   out.set('cache-control', 'private, no-store');
   out.set('content-disposition', `${p.d ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(p.n || 'video.mp4')}`);
