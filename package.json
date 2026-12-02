@@ -5,11 +5,16 @@
   "type": "module",
   "description": "KIIP 구술평가 감독관 영상 제출 · 자동전사 · 채점 지원 모바일 웹앱",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "dev": "netlify dev",
     "check": "for f in server/*.mjs lib/*.js netlify/functions/*.mjs netlify/edge-functions/*.js public/js/*.js; do node --check $f || exit 1; done",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "preview": "npm run build && node scripts/local-server.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.9"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

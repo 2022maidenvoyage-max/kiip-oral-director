@@ -61,7 +61,7 @@ export async function examEditor({ main, params, setTitle }) {
   };
 
   const ex = examRes?.exam
-    ? structuredClone(examRes.exam)
+    ? JSON.parse(JSON.stringify(examRes.exam))
     : { name: '', date: todayYmd(), venue: '', memo: '', rooms: [], graderIds: [] };
   for (const r of ex.rooms) for (const g of r.groups) g.text = g.examinees.join('\n');
 
@@ -178,7 +178,7 @@ export async function examEditor({ main, params, setTitle }) {
       case 'add-room':
         ex.rooms.push({ name: '', mainSupervisorId: null, subSupervisorId: null, groups: [] });
         draw();
-        $$('.room-card', main).at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        $$('.room-card', main).slice(-1)[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         break;
       case 'del-room':
         if (room.groups.length && !(await confirmDialog(`고사실 "${room.name || '이름 없음'}"과(와) 포함된 조 ${room.groups.length}개를 삭제할까요?`, { ok: '삭제', cls: 'danger' }))) return;

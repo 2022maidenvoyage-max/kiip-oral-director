@@ -9,6 +9,9 @@ import path from 'node:path';
 const PORT = Number(process.env.PORT || 8888);
 const ORIGIN = `http://localhost:${PORT}`;
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+// 배포와 같은 결과물(dist/)을 제공 — 먼저 빌드 (SRC=1 이면 원본 public/ 제공)
+if (!process.env.SRC) await import('./build.mjs');
+const WEB = path.join(ROOT, process.env.SRC ? 'public' : 'dist');
 
 const mem = new Map();
 globalThis.__kiipTestStore = {
@@ -119,7 +122,7 @@ const SAMPLE = [
 /* ── HTTP 서버 ── */
 const { handle } = await import('../server/routes.mjs');
 const { default: media } = await import('../netlify/edge-functions/media.js');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.map': 'application/json' };
 
 async function toWeb(req) {
   const chunks = [];
@@ -161,8 +164,8 @@ http
       }
       if (url.pathname.startsWith('/api/')) return send(res, await handle(await toWeb(req)));
       if (url.pathname.startsWith('/media/')) return send(res, await media(await toWeb(req)));
-      const file = path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
-      if (!file.startsWith(path.join(ROOT, 'public'))) throw new Error('bad path');
+      const file = path.join(WEB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
+      if (!file.startsWith(WEB)) throw new Error('bad path');
       const data = await fs.readFile(file);
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
       res.end(data);

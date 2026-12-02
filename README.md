@@ -2,14 +2,14 @@
 
 현장 구술감독관이 녹화한 구술평가 영상을 고사본부(구글드라이브)에 제출하고, 자동전사(화자 분리) 대본을 구술채점자가 조회·편집하는 모바일 웹앱입니다.
 
-- 구동 환경: 모바일 웹 (Android Chrome, iOS Safari), PC 브라우저
+- 구동 환경: 모바일 웹 (Android Chrome 61+, iOS Safari 12+), PC 브라우저
 - 배포: Netlify (정적 호스팅 + Functions + Edge Functions + Blobs)
 
 ## 구성
 
 | 구분 | 내용 |
 |---|---|
-| 화면 | `public/` — 빌드 과정이 없는 SPA (Vanilla JS 모듈) |
+| 화면 | `public/` — Vanilla JS SPA. 배포 시 `npm run build`가 `dist/`로 묶고 구형 브라우저용 문법으로 변환 (Android 9 Chrome 79, iOS 12 Safari 이상) |
 | API | `netlify/functions/api.mjs` → `server/routes.mjs` (`/api/*`) |
 | DB | Netlify Blobs (계정, 시험회차, 영상 메타데이터, 대본, 편집 이력) |
 | 영상 저장 | 마스터가 연결한 구글 계정의 지정 폴더 → `[시험일자 회차명]/[고사실]/` 하위 폴더 자동 생성 |
@@ -54,7 +54,7 @@
 
 1. 이 폴더를 GitHub 저장소에 올리고 Netlify에서 **Add new site → Import an existing project**
    (또는 `npm i -g netlify-cli && netlify deploy --prod`)
-2. 빌드 설정은 `netlify.toml`에 있으므로 그대로 두면 됩니다.
+2. 빌드 설정은 `netlify.toml`에 있으므로 그대로 두면 됩니다 (빌드 명령 `npm run build`, 배포 폴더 `dist`).
 3. **Site configuration → Environment variables**에 다음을 등록:
 
 | 변수 | 설명 |
@@ -84,7 +84,8 @@
 
 ```bash
 npm install
-node scripts/local-server.mjs
+npm run preview          # 빌드 후 실행 (배포와 같은 결과물)
+# SRC=1 node scripts/local-server.mjs   # 빌드 없이 public/ 원본으로 실행
 # http://localhost:8888  — 마스터: admin / admin1234
 ```
 

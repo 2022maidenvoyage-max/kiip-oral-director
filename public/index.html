@@ -17,5 +17,9 @@
   <div id="toast-root"></div>
   <div id="modal-root"></div>
   <script type="module" src="/js/app.js"></script>
+  <script nomodule>
+    document.getElementById('app').innerHTML =
+      '<div class="boot">이 브라우저는 너무 오래되어 앱을 실행할 수 없습니다.<br>Chrome 또는 Safari를 최신 버전으로 업데이트하세요.</div>';
+  </script>
 </body>
 </html>
